@@ -24,16 +24,8 @@ struct ShowcaseApp {
 
 impl Default for ShowcaseApp {
     fn default() -> Self {
-        let preset = match std::env::var("MODERNRUST_THEME").unwrap_or_default().to_ascii_lowercase().as_str() {
-            "fluent_dark" | "fluentdark" | "dark" => ThemePreset::FluentDark,
-            "cosmo" => ThemePreset::Cosmo,
-            "darkly" => ThemePreset::Darkly,
-            "cyborg" => ThemePreset::Cyborg,
-            "minty" => ThemePreset::Minty,
-            "dracula" => ThemePreset::Dracula,
-            "obsidian_paper" | "obsidianpaper" | "obsidian" => ThemePreset::ObsidianPaper,
-            _ => ThemePreset::FluentLight,
-        };
+        let preset = ThemePreset::from_name(&std::env::var("MODERNRUST_THEME").unwrap_or_default())
+            .unwrap_or(ThemePreset::FluentLight);
         let dark_switch = preset.palette().dark;
         Self {
             preset,

@@ -2,44 +2,45 @@
 
 Both **ModernTtk** (Python / Tkinter) and **ModernRust** (Rust / `egui`) share an embedded library of **784 high-DPI Fluent Duotone icons** across **15 categories**. Every icon automatically adapts to **Dark Mode** and **Light Mode** with sub-millisecond rendering and zero external runtime dependencies.
 
+> **Single Source of Truth:** Both libraries are maintained together in **`P:\ModernUI`**, where `spec/icons/` holds the canonical SVGs. Running `python tools/sync.py` automatically updates both `packages/modernrust/assets/icons/` and `packages/modernttk/modernttk/_icon_atlas.bin`.
+
 ---
 
 ## 1. How to Start the Applications
 
 ### Start the ModernTtk Icon Showcase (Python)
 
-Open a terminal in `P:\ModernTtk` and run:
+From the **ModernUI** monorepo (`P:\ModernUI`):
 
 ```powershell
-# Using the project virtual environment (recommended)
-cd P:\ModernTtk
-.\.venv\Scripts\python.exe icon_showcase.py
+cd P:\ModernUI\packages\modernttk
+uv run --with pillow python icon_showcase.py
 ```
 
-*(If `modernttk` is installed in your active Python environment, you can simply run `python icon_showcase.py`.)*
+*(Or inside a standalone `ModernTtk` checkout with an activated venv: `python icon_showcase.py`.)*
 
 To launch the full **ModernTtk Widget Demo** (`demo.py`):
 
 ```powershell
-cd P:\ModernTtk
-.\.venv\Scripts\python.exe demo.py
+cd P:\ModernUI\packages\modernttk
+uv run --with pillow python demo.py
 ```
 
 ---
 
 ### Start the ModernRust Icon Showcase (Rust / `egui`)
 
-Open a terminal in `P:\ModernRust` and run:
+From the **ModernUI** monorepo (`P:\ModernUI`):
 
 ```powershell
-cd P:\ModernRust
+cd P:\ModernUI\packages\modernrust
 cargo run --release --example icon_showcase
 ```
 
 To launch the full **ModernRust Widget Showcase** (`examples/showcase.rs`):
 
 ```powershell
-cd P:\ModernRust
+cd P:\ModernUI\packages\modernrust
 cargo run --release --example showcase
 ```
 
@@ -121,7 +122,7 @@ if let Some(ic) = Icon::from_name("cloud_upload") {
 
 ## 4. Step-by-Step: Adding New Icons
 
-Both libraries share **one single SVG folder** (`P:\ModernRust\assets\icons\`) as the source of truth. Adding an icon takes 4 quick steps:
+Both libraries share **one single canonical SVG folder** (`P:\ModernUI\spec\icons\`). Adding an icon takes 4 quick steps:
 
 ![How to Add New Icons Workflow](docs/screenshots/add_icon_workflow.png)
 
@@ -145,12 +146,12 @@ Create a clean `.svg` file using `viewBox="0 0 24 24"`, `stroke-width="1.75"`, `
 > - **ModernTtk:** `"live_switcher"`
 > - **ModernRust:** `Icon::LiveSwitcher` (and `Icon::from_name("live_switcher")`)
 
-### Step 2 — Drop the SVG into a Category Folder
+### Step 2 — Drop the SVG into `spec\icons\<category>\`
 
-Save your file into any subfolder under `P:\ModernRust\assets\icons\`:
+Save your file into any subfolder under `P:\ModernUI\spec\icons\`:
 
 ```text
-P:\ModernRust\assets\icons\
+P:\ModernUI\spec\icons\
 ├── actions\
 ├── commerce\
 ├── communication\
@@ -168,32 +169,37 @@ P:\ModernRust\assets\icons\
 └── weather\
 ```
 
-*(You can also create a brand-new category folder, e.g. `assets\icons\broadcast\`, and both showcases will automatically pick up the new category!)*
+*(You can also create a brand-new category folder, e.g. `spec\icons\broadcast\`, and both showcases will automatically pick up the new category!)*
 
-### Step 3 — Run the One-Command Atlas Builder
-
-Run this single command to rebuild **both** `ModernRust` and `ModernTtk`'s embedded binary atlas (`modernttk/_icon_atlas.bin`):
+### Step 3 — Run the One-Command Monorepo Sync
 
 ```powershell
-cd P:\ModernTtk
-.\.venv\Scripts\python.exe scripts\build_icon_atlas.py
+cd P:\ModernUI
+python tools\sync.py
 ```
 
 What happens automatically:
-1. `ModernRust`'s `build.rs` discovers your new `.svg` and generates the `Icon::...` enum variant.
-2. `build_ttk_atlas` rasterizes every icon at crisp `64×64` subpixel anti-aliased resolution using `resvg` + `tiny-skia`.
-3. `build_icon_atlas.py` compresses all multi-layer masks into `P:\ModernTtk\modernttk\_icon_atlas.bin` (~375 KB).
+1. Mirrors `spec\icons\` → `packages\modernrust\assets\icons\`.
+2. Rebuilds `ModernRust` via `build.rs` and runs `build_ttk_atlas` (`resvg` + `tiny-skia`) at crisp `64×64` subpixel anti-aliased resolution.
+3. Compresses all multi-layer masks into `packages\modernttk\modernttk\_icon_atlas.bin` and updates `_icon_atlas.sha256`.
+4. Syncs shared documentation (`HOW_TO_ICONS.md` and `ICON_SPEC.md`).
 
-### Step 4 — Verify in the Showcases
+*(If you run `powershell -ExecutionPolicy Bypass -File tools\install_hooks.ps1`, the git pre-commit hook runs `tools\sync.py` and `tools\check_parity.py` automatically whenever `spec\` changes!)*
 
-Relaunch either showcase and search for your new icon name:
+### Step 4 — Verify in Both Libraries
 
 ```powershell
+# Verify parity across Python and Rust
+cd P:\ModernUI
+python tools\sync.py --check
+python tools\check_parity.py
+
 # Verify in ModernTtk
-P:\ModernTtk\.venv\Scripts\python.exe P:\ModernTtk\icon_showcase.py
+cd P:\ModernUI\packages\modernttk
+uv run --with pillow python icon_showcase.py
 
 # Verify in ModernRust (and run unit tests across every SVG)
-cd P:\ModernRust
+cd P:\ModernUI\packages\modernrust
 cargo test --all-targets
 cargo run --release --example icon_showcase
 ```

@@ -169,6 +169,7 @@ class ThemeManager:
             "minty": "cyborg",
             "cyborg": "minty",
             "dracula": "fluent_light",
+            "obsidian_paper": "fluent_light",
         }
         target = pairs.get(
             self._current_theme,
@@ -472,7 +473,7 @@ class ThemeManager:
 
 # Convenience module-level functions (sv_ttk / ttkbootstrap ergonomic style)
 def set_theme(theme_name: str = "fluent_dark", root: Optional[tk.Misc] = None) -> ThemePalette:
-    """Set the active ModernTtk theme (e.g. 'fluent_dark', 'fluent_light', 'cosmo', 'darkly', 'cyborg', 'minty', 'dracula')."""
+    """Set the active ModernTtk theme (e.g. 'fluent_dark', 'fluent_light', 'cosmo', 'darkly', 'cyborg', 'minty', 'dracula', 'obsidian_paper', 'rccp_blue', 'rccp_teal', 'rccp_fuchsia')."""
     return ThemeManager.instance().apply_theme(theme_name, root=root)
 
 

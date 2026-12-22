@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  sync-and-python:
+    name: Sync, Parity & Python (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check spec sync (zero drift)
+        run: python tools/sync.py --check
+
+      - name: Check cross-language parity
+        run: python tools/check_parity.py
+
+      - name: Install Python test dependencies
+        run: pip install pillow pytest
+
+      - name: Run ModernTtk unit tests
+        working-directory: packages/modernttk
+        run: pytest
+
+  rust:
+    name: Rust Test & Lint (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/modernrust
+
+      - name: Install Linux GUI dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev libgtk-3-dev
+
+      - name: Run unit tests
+        working-directory: packages/modernrust
+        run: cargo test --all-targets
+
+      - name: Check examples
+        working-directory: packages/modernrust
+        run: cargo check --examples
+
+      - name: Run clippy
+        working-directory: packages/modernrust
+        run: cargo clippy --all-targets

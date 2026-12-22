@@ -2,8 +2,12 @@
 //!
 //! Combines Windows 11 Fluent Design surface/elevation tokens with Bootstrap semantic
 //! color roles (`Primary`, `Secondary`, `Success`, `Info`, `Warning`, `Danger`, `Light`, `Dark`).
+//! Canonical palette data and color-math constants are generated from `spec/themes.json`
+//! into `src/themes_gen.rs` by `tools/sync.py`.
 
 use egui::{Color32, CornerRadius, Stroke, Visuals};
+
+include!("themes_gen.rs");
 
 /// Semantic color role for buttons, badges, toasts, alerts, and indicators.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Hash)]
@@ -17,50 +21,6 @@ pub enum Role {
     Danger,
     Light,
     Dark,
-}
-
-/// Built-in ModernRust theme presets (matching ModernTtk's palette suite + ObsidianPaper).
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Hash)]
-pub enum ThemePreset {
-    #[default]
-    FluentLight,
-    FluentDark,
-    Cosmo,
-    Darkly,
-    Cyborg,
-    Minty,
-    Dracula,
-    ObsidianPaper,
-}
-
-impl ThemePreset {
-    pub const ALL: &'static [Self] = &[
-        Self::FluentLight,
-        Self::FluentDark,
-        Self::Cosmo,
-        Self::Darkly,
-        Self::Cyborg,
-        Self::Minty,
-        Self::Dracula,
-        Self::ObsidianPaper,
-    ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::FluentLight => "Fluent Light",
-            Self::FluentDark => "Fluent Dark",
-            Self::Cosmo => "Cosmo",
-            Self::Darkly => "Darkly",
-            Self::Cyborg => "Cyborg",
-            Self::Minty => "Minty",
-            Self::Dracula => "Dracula",
-            Self::ObsidianPaper => "Obsidian Paper",
-        }
-    }
-
-    pub fn palette(self) -> ThemePalette {
-        ThemePalette::from_preset(self)
-    }
 }
 
 /// Complete Fluent + semantic color token set for a ModernRust theme.
@@ -134,8 +94,8 @@ pub fn adjust_brightness(c: Color32, delta: f32) -> Color32 {
 /// Returns crisp dark or white foreground text based on perceived luminance.
 pub fn contrast_text(bg: Color32) -> Color32 {
     let lum = 0.299 * (bg.r() as f32) + 0.587 * (bg.g() as f32) + 0.114 * (bg.b() as f32);
-    if lum > 152.0 {
-        rgb(15, 23, 42)
+    if lum > CONTRAST_LUMINANCE_THRESHOLD_255 {
+        LIGHT_ROLE_TEXT
     } else {
         Color32::WHITE
     }
@@ -143,232 +103,7 @@ pub fn contrast_text(bg: Color32) -> Color32 {
 
 impl ThemePalette {
     pub fn from_preset(preset: ThemePreset) -> Self {
-        match preset {
-            ThemePreset::FluentLight => Self {
-                name: "Fluent Light",
-                dark: false,
-                bg: rgb(243, 243, 243),
-                surface: rgb(251, 251, 251),
-                surface_alt: rgb(240, 240, 240),
-                surface_hover: rgb(234, 234, 234),
-                surface_active: rgb(224, 224, 224),
-                fg: rgb(26, 26, 26),
-                fg_muted: rgb(92, 92, 92),
-                fg_subtle: rgb(156, 163, 175),
-                border: rgb(214, 214, 214),
-                border_strong: rgb(184, 184, 184),
-                divider: rgb(229, 229, 229),
-                input_bg: rgb(255, 255, 255),
-                input_border: rgb(209, 213, 219),
-                primary: rgb(0, 103, 192),
-                secondary: rgb(92, 99, 106),
-                success: rgb(21, 128, 61),
-                info: rgb(2, 132, 199),
-                warning: rgb(217, 119, 6),
-                danger: rgb(220, 38, 38),
-                light: rgb(248, 250, 252),
-                dark_role: rgb(30, 41, 59),
-                radius_sm: 6,
-                radius_md: 8,
-                radius_lg: 12,
-            },
-            ThemePreset::FluentDark => Self {
-                name: "Fluent Dark",
-                dark: true,
-                bg: rgb(28, 28, 28),
-                surface: rgb(39, 39, 39),
-                surface_alt: rgb(50, 50, 50),
-                surface_hover: rgb(56, 56, 56),
-                surface_active: rgb(66, 66, 66),
-                fg: rgb(245, 245, 245),
-                fg_muted: rgb(163, 163, 163),
-                fg_subtle: rgb(107, 114, 128),
-                border: rgb(61, 61, 61),
-                border_strong: rgb(82, 82, 82),
-                divider: rgb(51, 51, 51),
-                input_bg: rgb(36, 36, 36),
-                input_border: rgb(69, 69, 69),
-                primary: rgb(76, 194, 255),
-                secondary: rgb(100, 116, 139),
-                success: rgb(34, 197, 94),
-                info: rgb(56, 189, 248),
-                warning: rgb(245, 158, 11),
-                danger: rgb(239, 68, 68),
-                light: rgb(226, 232, 240),
-                dark_role: rgb(15, 23, 42),
-                radius_sm: 6,
-                radius_md: 8,
-                radius_lg: 12,
-            },
-            ThemePreset::Cosmo => Self {
-                name: "Cosmo",
-                dark: false,
-                bg: rgb(248, 250, 252),
-                surface: rgb(255, 255, 255),
-                surface_alt: rgb(241, 245, 249),
-                surface_hover: rgb(226, 232, 240),
-                surface_active: rgb(203, 213, 225),
-                fg: rgb(15, 23, 42),
-                fg_muted: rgb(71, 85, 105),
-                fg_subtle: rgb(148, 163, 184),
-                border: rgb(226, 232, 240),
-                border_strong: rgb(203, 213, 225),
-                divider: rgb(241, 245, 249),
-                input_bg: rgb(255, 255, 255),
-                input_border: rgb(203, 213, 225),
-                primary: rgb(37, 99, 235),
-                secondary: rgb(71, 85, 105),
-                success: rgb(22, 163, 74),
-                info: rgb(8, 145, 178),
-                warning: rgb(234, 88, 12),
-                danger: rgb(225, 29, 72),
-                light: rgb(248, 250, 252),
-                dark_role: rgb(15, 23, 42),
-                radius_sm: 6,
-                radius_md: 8,
-                radius_lg: 12,
-            },
-            ThemePreset::Darkly => Self {
-                name: "Darkly",
-                dark: true,
-                bg: rgb(15, 23, 42),
-                surface: rgb(30, 41, 59),
-                surface_alt: rgb(39, 53, 73),
-                surface_hover: rgb(51, 65, 85),
-                surface_active: rgb(71, 85, 105),
-                fg: rgb(248, 250, 252),
-                fg_muted: rgb(148, 163, 184),
-                fg_subtle: rgb(100, 116, 139),
-                border: rgb(51, 65, 85),
-                border_strong: rgb(71, 85, 105),
-                divider: rgb(30, 41, 59),
-                input_bg: rgb(22, 32, 50),
-                input_border: rgb(51, 65, 85),
-                primary: rgb(59, 130, 246),
-                secondary: rgb(100, 116, 139),
-                success: rgb(16, 185, 129),
-                info: rgb(6, 182, 212),
-                warning: rgb(245, 158, 11),
-                danger: rgb(244, 63, 94),
-                light: rgb(241, 245, 249),
-                dark_role: rgb(9, 13, 22),
-                radius_sm: 6,
-                radius_md: 8,
-                radius_lg: 12,
-            },
-            ThemePreset::Cyborg => Self {
-                name: "Cyborg",
-                dark: true,
-                bg: rgb(9, 9, 11),
-                surface: rgb(20, 20, 24),
-                surface_alt: rgb(31, 31, 38),
-                surface_hover: rgb(39, 39, 48),
-                surface_active: rgb(50, 50, 62),
-                fg: rgb(250, 250, 250),
-                fg_muted: rgb(161, 161, 170),
-                fg_subtle: rgb(82, 82, 91),
-                border: rgb(39, 39, 42),
-                border_strong: rgb(63, 63, 70),
-                divider: rgb(31, 31, 35),
-                input_bg: rgb(18, 18, 22),
-                input_border: rgb(46, 46, 54),
-                primary: rgb(6, 182, 212),
-                secondary: rgb(113, 113, 122),
-                success: rgb(34, 197, 94),
-                info: rgb(139, 92, 246),
-                warning: rgb(234, 179, 8),
-                danger: rgb(244, 63, 94),
-                light: rgb(228, 228, 231),
-                dark_role: rgb(9, 9, 11),
-                radius_sm: 6,
-                radius_md: 8,
-                radius_lg: 12,
-            },
-            ThemePreset::Minty => Self {
-                name: "Minty",
-                dark: false,
-                bg: rgb(242, 251, 249),
-                surface: rgb(255, 255, 255),
-                surface_alt: rgb(230, 246, 242),
-                surface_hover: rgb(213, 239, 233),
-                surface_active: rgb(191, 229, 220),
-                fg: rgb(19, 42, 38),
-                fg_muted: rgb(73, 106, 99),
-                fg_subtle: rgb(136, 168, 161),
-                border: rgb(205, 229, 223),
-                border_strong: rgb(173, 207, 199),
-                divider: rgb(227, 242, 238),
-                input_bg: rgb(255, 255, 255),
-                input_border: rgb(194, 223, 216),
-                primary: rgb(13, 148, 136),
-                secondary: rgb(244, 63, 94),
-                success: rgb(22, 163, 74),
-                info: rgb(2, 132, 199),
-                warning: rgb(245, 158, 11),
-                danger: rgb(239, 68, 68),
-                light: rgb(240, 253, 250),
-                dark_role: rgb(19, 78, 74),
-                radius_sm: 6,
-                radius_md: 8,
-                radius_lg: 12,
-            },
-            ThemePreset::Dracula => Self {
-                name: "Dracula",
-                dark: true,
-                bg: rgb(40, 42, 54),
-                surface: rgb(48, 51, 66),
-                surface_alt: rgb(58, 61, 78),
-                surface_hover: rgb(68, 71, 90),
-                surface_active: rgb(80, 84, 108),
-                fg: rgb(248, 248, 242),
-                fg_muted: rgb(189, 195, 214),
-                fg_subtle: rgb(98, 114, 164),
-                border: rgb(68, 71, 90),
-                border_strong: rgb(98, 114, 164),
-                divider: rgb(56, 59, 76),
-                input_bg: rgb(36, 38, 49),
-                input_border: rgb(68, 71, 90),
-                primary: rgb(189, 147, 249),
-                secondary: rgb(98, 114, 164),
-                success: rgb(80, 250, 123),
-                info: rgb(139, 233, 253),
-                warning: rgb(255, 184, 108),
-                danger: rgb(255, 85, 85),
-                light: rgb(248, 248, 242),
-                dark_role: rgb(33, 34, 44),
-                radius_sm: 6,
-                radius_md: 8,
-                radius_lg: 12,
-            },
-            ThemePreset::ObsidianPaper => Self {
-                name: "Obsidian Paper",
-                dark: true,
-                bg: rgb(22, 24, 29),
-                surface: rgb(31, 34, 41),
-                surface_alt: rgb(40, 44, 54),
-                surface_hover: rgb(49, 54, 66),
-                surface_active: rgb(60, 66, 82),
-                fg: rgb(242, 244, 248),
-                fg_muted: rgb(156, 165, 180),
-                fg_subtle: rgb(104, 113, 130),
-                border: rgb(54, 59, 72),
-                border_strong: rgb(78, 86, 104),
-                divider: rgb(44, 48, 58),
-                input_bg: rgb(26, 29, 35),
-                input_border: rgb(58, 64, 78),
-                primary: rgb(59, 130, 246),
-                secondary: rgb(107, 114, 128),
-                success: rgb(34, 197, 94),
-                info: rgb(56, 189, 248),
-                warning: rgb(245, 158, 11),
-                danger: rgb(239, 68, 68),
-                light: rgb(241, 245, 249),
-                dark_role: rgb(15, 17, 21),
-                radius_sm: 6,
-                radius_md: 8,
-                radius_lg: 12,
-            },
-        }
+        palette_from_preset(preset)
     }
 
     pub fn role_color(&self, role: Role) -> Color32 {
@@ -386,30 +121,25 @@ impl ThemePalette {
 
     pub fn role_hover(&self, role: Role) -> Color32 {
         let base = self.role_color(role);
-        if self.dark {
-            adjust_brightness(base, 0.14)
-        } else {
-            adjust_brightness(base, -0.10)
-        }
+        let delta = if self.dark { DARK_HOVER_DELTA } else { LIGHT_HOVER_DELTA };
+        adjust_brightness(base, delta)
     }
 
     pub fn role_active(&self, role: Role) -> Color32 {
         let base = self.role_color(role);
-        if self.dark {
-            adjust_brightness(base, -0.08)
-        } else {
-            adjust_brightness(base, -0.20)
-        }
+        let delta = if self.dark { DARK_ACTIVE_DELTA } else { LIGHT_ACTIVE_DELTA };
+        adjust_brightness(base, delta)
     }
 
     pub fn role_subtle_bg(&self, role: Role) -> Color32 {
-        blend(self.surface, self.role_color(role), if self.dark { 0.18 } else { 0.12 })
+        let factor = if self.dark { DARK_SUBTLE_BLEND } else { LIGHT_SUBTLE_BLEND };
+        blend(self.surface, self.role_color(role), factor)
     }
 
     pub fn role_text(&self, role: Role) -> Color32 {
         match role {
-            Role::Light => rgb(15, 23, 42),
-            Role::Dark => rgb(248, 250, 252),
+            Role::Light => LIGHT_ROLE_TEXT,
+            Role::Dark => DARK_ROLE_TEXT,
             _ => contrast_text(self.role_color(role)),
         }
     }

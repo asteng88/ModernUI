@@ -1,0 +1,44 @@
+name: Mirror Standalone Repos
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: Mirror packages/* to standalone GitHub repos
+    runs-on: ubuntu-latest
+    env:
+      MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify spec sync before mirroring
+        run: |
+          python tools/sync.py --check
+          python tools/check_parity.py
+
+      - name: Push mirrors when MIRROR_TOKEN is configured
+        if: env.MIRROR_TOKEN != ''
+        run: |
+          set -euo pipefail
+          git subtree split --prefix=packages/modernttk -b mirror-modernttk
+          git push --force "https://x-access-token:${MIRROR_TOKEN}@github.com/asteng88/ModernTtk.git" mirror-modernttk:refs/heads/main
+
+          git subtree split --prefix=packages/modernrust -b mirror-modernrust
+          git push --force "https://x-access-token:${MIRROR_TOKEN}@github.com/asteng88/ModernRust.git" mirror-modernrust:refs/heads/main
+
+      - name: Skip notice when MIRROR_TOKEN is not set
+        if: env.MIRROR_TOKEN == ''
+        run: |
+          echo "MIRROR_TOKEN secret is not configured yet — skipping push to asteng88/ModernTtk and asteng88/ModernRust."

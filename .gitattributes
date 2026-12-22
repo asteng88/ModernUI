@@ -1,0 +1,7 @@
+# Normalize text files to LF so SHA-256 hashes and sync checks match on Windows, WSL2, and CI
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.bin binary
+*.ico binary
+*.icns binary

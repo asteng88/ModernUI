@@ -48,11 +48,14 @@ def adjust_brightness(hex_color: str, factor: float) -> str:
     return blend_colors(hex_color, "#000000", -factor)
 
 
+from ._themes_gen import CONTRAST_LUMINANCE_THRESHOLD, LIGHT_ROLE_TEXT
+
+
 def contrast_text_color(bg_hex: str) -> str:
-    """Return #ffffff or #0f172a depending on the perceived luminance of bg_hex."""
+    """Return contrasting dark or light text hex based on perceived luminance."""
     r, g, b = hex_to_rgb(bg_hex)
     luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
-    return "#0f172a" if luminance > 0.62 else "#ffffff"
+    return LIGHT_ROLE_TEXT if luminance > CONTRAST_LUMINANCE_THRESHOLD else "#ffffff"
 
 
 # Global bounded LRU caches of PhotoImage references so Tk does not garbage-collect them

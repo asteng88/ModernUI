@@ -9,6 +9,7 @@ with zero runtime SVG dependencies.
 from __future__ import annotations
 
 import json
+import os
 import struct
 import subprocess
 import sys
@@ -16,7 +17,23 @@ import tempfile
 import zlib
 from pathlib import Path
 
-MODERNRUST_DIR = Path(r"P:\ModernRust")
+
+def _resolve_modernrust_dir() -> Path:
+    env_dir = os.environ.get("MODERNRUST_DIR")
+    if env_dir:
+        return Path(env_dir)
+    pkg_root = Path(__file__).resolve().parent.parent
+    candidates = [
+        pkg_root.parent / "modernrust",  # ModernUI monorepo sibling
+        pkg_root.parent / "ModernRust",  # Separate sibling checkout fallback
+    ]
+    for cand in candidates:
+        if (cand / "Cargo.toml").exists():
+            return cand
+    return candidates[0]
+
+
+MODERNRUST_DIR = _resolve_modernrust_dir()
 MODERNTTK_ATLAS = Path(__file__).resolve().parent.parent / "modernttk" / "_icon_atlas.bin"
 
 

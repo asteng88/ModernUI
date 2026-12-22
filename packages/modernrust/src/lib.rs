@@ -99,6 +99,19 @@ mod tests {
     }
 
     #[test]
+    fn theme_spec_parity_and_aliases() {
+        assert_eq!(ThemePreset::ALL.len(), 11);
+        assert_eq!(ThemePreset::from_name("rccp_blue"), Some(ThemePreset::RccpBlue));
+        assert_eq!(ThemePreset::from_name("rccp_teal"), Some(ThemePreset::RccpTeal));
+        assert_eq!(ThemePreset::from_name("rccp_fuchsia"), Some(ThemePreset::RccpFuchsia));
+        assert_eq!(ThemePreset::from_name("obsidian_paper"), Some(ThemePreset::ObsidianPaper));
+        assert_eq!(ThemePreset::from_name("obsidian"), Some(ThemePreset::ObsidianPaper));
+        assert_eq!(ThemePreset::from_name("dracula"), Some(ThemePreset::Dracula));
+        assert_eq!(ThemePreset::Dracula.palette().bg, theme::rgb(40, 42, 54));
+        assert_eq!(ThemePreset::ObsidianPaper.palette().bg, theme::rgb(22, 24, 29));
+    }
+
+    #[test]
     fn menu_entry_accepts_borrowed_and_owned_strings() {
         let a = MenuEntry::command("save", "Save").with_shortcut("Ctrl+S");
         let b = MenuEntry::command("open", String::from("Open")).with_shortcut(String::from("Ctrl+O"));

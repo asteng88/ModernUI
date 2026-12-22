@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "id": "themes",
+      "status": "implemented",
+      "python_exports": ["BUILTIN_THEMES", "ThemePalette"],
+      "rust_exports": ["ThemePreset", "ThemePalette"],
+      "notes": "Generated from spec/themes.json by tools/sync.py"
+    },
+    {
+      "id": "semantic_roles",
+      "status": "implemented",
+      "python_exports": ["SEMANTIC_ROLES"],
+      "rust_exports": ["Role"],
+      "notes": "Shared 8 semantic color roles from spec/themes.json"
+    },
+    {
+      "id": "icons",
+      "status": "implemented",
+      "python_exports": ["icon", "AVAILABLE_ICONS", "ICON_CATEGORIES", "list_icons"],
+      "rust_exports": ["Icon", "icons"],
+      "notes": "Shared 784+ Fluent Duotone SVG catalog from spec/icons/"
+    },
+    {
+      "id": "button",
+      "status": "implemented",
+      "python_exports": ["Button"],
+      "rust_exports": ["modern_button", "ButtonVariant"],
+      "notes": "Filled, outline, ghost, and pill semantic button variants"
+    },
+    {
+      "id": "switch",
+      "status": "implemented",
+      "python_exports": ["Switch"],
+      "rust_exports": ["fluent_switch"],
+      "notes": "Animated Fluent pill toggle switch"
+    },
+    {
+      "id": "card",
+      "status": "implemented",
+      "python_exports": ["Card"],
+      "rust_exports": ["section_card"],
+      "notes": "Elevated rounded surface card container"
+    },
+    {
+      "id": "segmented_control",
+      "status": "implemented",
+      "python_exports": ["SegmentedButton"],
+      "rust_exports": ["segmented_pill"],
+      "notes": "Mutually exclusive pill tab/segment switcher"
+    },
+    {
+      "id": "badge_chip",
+      "status": "implemented",
+      "python_exports": ["Badge"],
+      "rust_exports": ["chip"],
+      "notes": "Semantic tinted pill badge / status chip"
+    },
+    {
+      "id": "progress_bar",
+      "status": "implemented",
+      "python_exports": ["ProgressBar"],
+      "rust_exports": ["progress_bar"],
+      "notes": "Horizontal determinate progress indicator"
+    },
+    {
+      "id": "menu",
+      "status": "implemented",
+      "python_exports": ["MenuButton", "Menu"],
+      "rust_exports": ["menu_button", "show_menu_body", "MenuEntry"],
+      "notes": "Styled popup menu with sections and shortcuts"
+    },
+    {
+      "id": "toast",
+      "status": "implemented",
+      "python_exports": ["Toast"],
+      "rust_exports": ["ToastStack", "ToastItem"],
+      "notes": "Non-blocking semantic toast notification stack"
+    },
+    {
+      "id": "dialog_prompt",
+      "status": "implemented",
+      "python_exports": ["Dialog"],
+      "rust_exports": ["PromptBox", "PromptOutcome"],
+      "notes": "Modal confirmation / alert prompt"
+    },
+    {
+      "id": "sidebar_panel",
+      "status": "implemented",
+      "python_exports": ["Sidebar"],
+      "rust_exports": ["side_panel_header", "edge_collapse_tab"],
+      "notes": "Collapsible sidebar / side-panel header chrome"
+    },
+    {
+      "id": "gauges",
+      "status": "python_only",
+      "python_exports": [
+        "Meter",
+        "SemiGauge",
+        "Speedometer",
+        "SegmentedGauge",
+        "LinearGauge",
+        "LiquidGauge",
+        "MultiRingGauge"
+      ],
+      "rust_exports": [],
+      "notes": "Planned for future egui Painter port in packages/modernrust"
+    },
+    {
+      "id": "calendar",
+      "status": "python_only",
+      "python_exports": ["Calendar", "DatePicker"],
+      "rust_exports": [],
+      "notes": "Planned for future egui port in packages/modernrust"
+    },
+    {
+      "id": "data_table",
+      "status": "python_only",
+      "python_exports": ["DataTable", "Treeview"],
+      "rust_exports": [],
+      "notes": "Planned for future egui table port in packages/modernrust"
+    },
+    {
+      "id": "command_palette",
+      "status": "python_only",
+      "python_exports": ["CommandPalette"],
+      "rust_exports": [],
+      "notes": "Planned for future Ctrl+K overlay port in packages/modernrust"
+    },
+    {
+      "id": "datastream",
+      "status": "python_only",
+      "python_exports": ["DataStream"],
+      "rust_exports": [],
+      "notes": "Animated data transfer widget; Python only for now"
+    },
+    {
+      "id": "activity_timer",
+      "status": "python_only",
+      "python_exports": ["ActivityTimer"],
+      "rust_exports": [],
+      "notes": "Animated chronograph timer; Python only for now"
+    }
+  ]
+}
