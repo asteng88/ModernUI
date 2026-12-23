@@ -9,7 +9,7 @@ pub mod prompt;
 pub mod theme;
 pub mod widgets;
 
-pub use icons::Icon;
+pub use icons::{icon_style, set_icon_style, use_duotone_icons, Icon, IconStyle};
 pub use menu::{menu_button, show_menu_body, MenuEntry};
 pub use panel::{edge_collapse_tab, section_card, side_panel_header};
 pub use prompt::{PromptBox, PromptOutcome, ToastItem, ToastStack};
@@ -119,5 +119,26 @@ mod tests {
         assert!(matches!(a, MenuEntry::Command { .. }));
         assert!(matches!(b, MenuEntry::Command { .. }));
         assert!(matches!(c, MenuEntry::Section(_)));
+    }
+
+    #[test]
+    fn icon_style_toggle_and_parsing() {
+        assert_eq!(IconStyle::ALL, &[IconStyle::Duotone, IconStyle::Mono]);
+        assert_eq!(IconStyle::from_name("duotone"), Some(IconStyle::Duotone));
+        assert_eq!(IconStyle::from_name("fluent"), Some(IconStyle::Duotone));
+        assert_eq!(IconStyle::from_name("mono"), Some(IconStyle::Mono));
+        assert_eq!(IconStyle::from_name("monochrome"), Some(IconStyle::Mono));
+        assert_eq!(IconStyle::from_name("unknown"), None);
+        assert_eq!(IconStyle::Duotone.id(), "duotone");
+        assert_eq!(IconStyle::Mono.id(), "mono");
+
+        set_icon_style(IconStyle::Mono);
+        assert_eq!(icon_style(), IconStyle::Mono);
+        use_duotone_icons(true);
+        assert_eq!(icon_style(), IconStyle::Duotone);
+        use_duotone_icons(false);
+        assert_eq!(icon_style(), IconStyle::Mono);
+        set_icon_style(IconStyle::Duotone);
+        assert_eq!(icon_style(), IconStyle::Duotone);
     }
 }

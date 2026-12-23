@@ -9,6 +9,7 @@ from tkinter import ttk
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
+from .icons import ICON_STYLES, _set_active_icon_style, get_icon_style as _get_icon_style
 from .themes import BUILTIN_THEMES, SEMANTIC_ROLES, ThemePalette
 from .utils import adjust_brightness, blend_colors
 
@@ -42,6 +43,28 @@ class ThemeManager:
         self._motion_mode = norm
         self._anim_interval_ms = 24 if norm == "snappy" else 16
         return self._motion_mode
+
+    @property
+    def icon_style(self) -> str:
+        """Current global icon rendering style: ``'duotone'`` or ``'mono'``."""
+        return _get_icon_style()
+
+    def set_icon_style(self, style: str = "duotone") -> str:
+        """Configure global icon rendering style (``'duotone'`` or ``'mono'``) and refresh live widgets."""
+        prev = _get_icon_style()
+        resolved = _set_active_icon_style(style)
+        if resolved != prev:
+            p = self.palette
+            for listener in list(self._listeners):
+                try:
+                    listener(p)
+                except Exception:
+                    pass
+        return resolved
+
+    def use_duotone_icons(self, enabled: bool = True) -> str:
+        """Enable (``True`` -> ``'duotone'``) or disable (``False`` -> ``'mono'``) Fluent Duotone icons."""
+        return self.set_icon_style("duotone" if enabled else "mono")
 
     def register_animation(self, key: int, step_fn: Callable[[], bool], widget: Optional[tk.Misc] = None) -> None:
         """Register a step callback on the shared animation clock.
@@ -505,6 +528,21 @@ def set_motion_mode(mode: str = "full") -> str:
 def get_motion_mode() -> str:
     """Return the active global widget motion mode."""
     return ThemeManager.instance().motion_mode
+
+
+def set_icon_style(style: str = "duotone") -> str:
+    """Set global icon style: ``'duotone'`` (two-color Fluent Duotone) or ``'mono'`` (single-color)."""
+    return ThemeManager.instance().set_icon_style(style)
+
+
+def get_icon_style() -> str:
+    """Return the active global icon style (``'duotone'`` or ``'mono'``)."""
+    return ThemeManager.instance().icon_style
+
+
+def use_duotone_icons(enabled: bool = True) -> str:
+    """Convenience toggle: ``True`` for Fluent Duotone icons, ``False`` for Monochrome icons."""
+    return ThemeManager.instance().use_duotone_icons(enabled)
 
 
 def detect_system_theme() -> str:

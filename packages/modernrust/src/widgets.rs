@@ -69,7 +69,11 @@ pub fn modern_button(
 
     let content_x = if let Some(ic) = icon {
         let ir = Rect::from_center_size(pos2(rect.min.x + 17.0, rect.center().y), vec2(14.0, 14.0));
-        icons::draw(ui.painter(), ir, ic, fg, fg);
+        let ic_acc = match variant {
+            ButtonVariant::Outline | ButtonVariant::Ghost => palette.role_color(role),
+            ButtonVariant::Filled | ButtonVariant::Pill => fg,
+        };
+        icons::draw(ui.painter(), ir, ic, fg, ic_acc);
         rect.min.x + 30.0
     } else {
         rect.center().x

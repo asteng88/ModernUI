@@ -255,7 +255,7 @@ class ModernSidebar(tk.Canvas, ThemedWidgetMixin):
             if entry.icon:
                 ic_x = w // 2 if self._collapsed else pad_x + 22
                 if entry.icon.lower().strip() in AVAILABLE_ICONS:
-                    ic_img = create_icon_image(entry.icon, size=16, color=fg_col)
+                    ic_img = create_icon_image(entry.icon, size=16, color=fg_col, accent=accent)
                     self._img_refs.append(ic_img)
                     self.create_image(ic_x, cy, image=ic_img, anchor="center")
                 else:
@@ -754,7 +754,7 @@ class ModernContextMenu:
                         canvas.create_image(18, mid_y, image=chk, anchor="center")
                 elif it.icon:
                     if it.icon.lower().strip() in AVAILABLE_ICONS:
-                        ic_img = create_icon_image(it.icon, size=15, color=fg_col)
+                        ic_img = create_icon_image(it.icon, size=15, color=fg_col, accent=accent)
                         self._img_refs.append(ic_img)
                         canvas.create_image(18, mid_y, image=ic_img, anchor="center")
                     else:
@@ -1221,7 +1221,7 @@ class ModernCommandPalette:
                     mid_y = cy + row_h // 2
                     ic_col = accent if is_sel else p.fg_muted
                     if cmd.icon.lower().strip() in AVAILABLE_ICONS:
-                        c_ic = create_icon_image(cmd.icon, size=16, color=ic_col)
+                        c_ic = create_icon_image(cmd.icon, size=16, color=ic_col, accent=accent)
                         self._img_refs.append(c_ic)
                         list_canvas.create_image(28, mid_y, image=c_ic, anchor="center")
                     else:

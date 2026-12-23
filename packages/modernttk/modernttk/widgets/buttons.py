@@ -6,7 +6,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from typing import Callable, Optional
 
-from ..icons import AVAILABLE_ICONS, create_icon_image
+from ..icons import AVAILABLE_ICONS, create_icon_image, get_icon_style
 from ..themes import ThemePalette
 from ..utils import blend_colors, create_rounded_rect_image, get_cached_font
 from .base import ThemedWidgetMixin
@@ -318,12 +318,14 @@ class ModernButton(tk.Canvas, ThemedWidgetMixin):
 
         # Quantize hover_t to 0.25 increments for 100% corner/color cache hits
         ht = round(self._hover_t * 4.0) / 4.0
+        ic_style = get_icon_style()
         sig = (
             w,
             h,
             r,
             parent_bg,
             p.name,
+            ic_style,
             self._role,
             self._variant,
             self._state,
@@ -412,7 +414,19 @@ class ModernButton(tk.Canvas, ThemedWidgetMixin):
 
         if self._is_vector_icon():
             icon_sz = 17 if not self._text else 15
-            self._vec_icon_img = create_icon_image(self._icon, size=icon_sz, color=text_hex)
+            if self._state == "disabled":
+                icon_fg, icon_acc = text_hex, text_hex
+            elif self._variant == "filled":
+                if self._role in ("secondary", "light") and p.mode == "light":
+                    icon_fg, icon_acc = text_hex, p.primary
+                else:
+                    icon_fg, icon_acc = text_hex, text_hex
+            elif self._is_pressed and self._variant == "outline":
+                icon_fg, icon_acc = text_hex, text_hex
+            else:
+                icon_fg = p.fg if ic_style == "duotone" else text_hex
+                icon_acc = base_color
+            self._vec_icon_img = create_icon_image(self._icon, size=icon_sz, color=icon_fg, accent=icon_acc)
             if self._text:
                 if self._cached_text_key != self._text:
                     self._cached_text_key = self._text

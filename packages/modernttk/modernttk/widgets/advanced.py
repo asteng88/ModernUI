@@ -18,7 +18,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw, ImageTk
 
-from ..icons import AVAILABLE_ICONS, create_icon_image
+from ..icons import AVAILABLE_ICONS, create_icon_image, get_icon_style
 from ..themes import ThemePalette
 from ..utils import _get_active_tk, _is_photo_valid, create_rounded_rect_image, hex_to_rgb
 from .base import ModernFrame, ModernLabel, ThemedWidgetMixin
@@ -644,7 +644,8 @@ class ModernAccordion(ModernFrame):
         left_x = 16
         if self._icon:
             if self._icon.lower().strip() in AVAILABLE_ICONS:
-                self._ic_img = create_icon_image(self._icon, size=18, color=accent)
+                ic_fg = p.fg if get_icon_style() == "duotone" else accent
+                self._ic_img = create_icon_image(self._icon, size=18, color=ic_fg, accent=accent)
                 self._header.create_image(left_x, hh // 2, image=self._ic_img, anchor="w")
             else:
                 self._header.create_text(left_x, hh // 2, text=self._icon, fill=accent, font=self._font_title, anchor="w")

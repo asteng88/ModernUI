@@ -19,7 +19,7 @@ from typing import Any, Callable, Optional, Sequence
 
 from PIL import Image, ImageDraw, ImageTk
 
-from ..icons import AVAILABLE_ICONS, create_icon_image
+from ..icons import AVAILABLE_ICONS, create_icon_image, get_icon_style
 from ..style import ThemeManager
 from ..themes import ThemePalette
 from ..utils import blend_colors, create_rounded_rect_image, hex_to_rgb
@@ -143,7 +143,8 @@ class ModernMetricCard(tk.Canvas, ThemedWidgetMixin):
         self._icon_img = None
         if self._icon:
             if self._icon.lower().strip() in AVAILABLE_ICONS:
-                self._icon_img = create_icon_image(self._icon, size=18, color=accent)
+                ic_fg = p.fg if get_icon_style() == "duotone" else accent
+                self._icon_img = create_icon_image(self._icon, size=18, color=ic_fg, accent=accent)
                 self.create_image(w - 16, 24, image=self._icon_img, anchor="e")
             else:
                 self.create_text(

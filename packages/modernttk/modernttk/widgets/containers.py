@@ -26,6 +26,7 @@ class ModernCard(tk.Canvas, ThemedWidgetMixin):
         padding: int = 18,
         radius: Optional[int] = None,
         surface_role: str = "surface",
+        fit_content: bool = False,
         **kwargs,
     ) -> None:
         self._title = title
@@ -33,6 +34,7 @@ class ModernCard(tk.Canvas, ThemedWidgetMixin):
         self._padding = padding
         self._custom_radius = radius
         self._surface_role = surface_role
+        self._fit_content = bool(fit_content)
 
         super().__init__(
             master,
@@ -92,12 +94,23 @@ class ModernCard(tk.Canvas, ThemedWidgetMixin):
 
     def _sync_card_height(self) -> None:
         req_h = self._container.winfo_reqheight() + self._padding * 2
+        cfg = {}
         try:
             cur_req_h = int(float(self["height"]))
         except Exception:
             cur_req_h = self.winfo_reqheight()
         if cur_req_h != req_h:
-            super().configure(height=req_h)
+            cfg["height"] = req_h
+        if self._fit_content:
+            req_w = self._container.winfo_reqwidth() + self._padding * 2
+            try:
+                cur_req_w = int(float(self["width"]))
+            except Exception:
+                cur_req_w = self.winfo_reqwidth()
+            if cur_req_w != req_w:
+                cfg["width"] = req_w
+        if cfg:
+            super().configure(**cfg)
 
     def _schedule_redraw(self) -> None:
         if self._redraw_job is not None:
@@ -119,10 +132,13 @@ class ModernCard(tk.Canvas, ThemedWidgetMixin):
         self._schedule_redraw()
 
     def _on_canvas_configure(self, e: tk.Event) -> None:
-        inner_w = max(10, e.width - self._padding * 2)
-        if inner_w != self._last_inner_w:
-            self._last_inner_w = inner_w
-            self.itemconfigure(self._win_id, width=inner_w)
+        if not self._fit_content:
+            inner_w = max(10, e.width - self._padding * 2)
+            if inner_w != self._last_inner_w:
+                self._last_inner_w = inner_w
+                self.itemconfigure(self._win_id, width=inner_w)
+        else:
+            self._sync_card_height()
         self._schedule_redraw()
 
     def _on_theme_changed(self, _p: ThemePalette) -> None:
@@ -1032,7 +1048,8 @@ class ModernNotebook(ModernFrame):
             ic = item["icon"]
             text_x = x1 + 16
             if isinstance(ic, str) and ic in AVAILABLE_ICONS:
-                icon_img = create_icon_image(ic, size=15, color_hex=fg)
+                tab_acc = fg if (self._variant == "pills" and is_sel) else accent
+                icon_img = create_icon_image(ic, size=15, color_hex=fg, accent=tab_acc)
                 self._imgs.append(icon_img)
                 self._tab_bar.create_image(text_x, h // 2, image=icon_img, anchor="w")
                 text_x += 22

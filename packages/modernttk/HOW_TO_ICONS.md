@@ -96,7 +96,11 @@ img = mtk.icon("git_branch", size=24, color=p.fg, accent=p.primary)
 btn = mtk.Button(root, text="Deploy", icon="rocket", bootstyle="primary")
 entry = mtk.Entry(root, placeholder="Search...", prefix_icon="search", suffix_icon="close")
 
-# 3. Query available icons or categories programmatically
+# 3. Switch globally between Duotone (default) and Monochrome icons at runtime
+mtk.set_icon_style("mono")       # or "duotone"
+mtk.use_duotone_icons(True)      # convenience boolean toggle
+
+# 4. Query available icons or categories programmatically
 all_media = mtk.list_icons(category="media")
 matches = mtk.list_icons(query="cloud")
 ```
@@ -104,7 +108,7 @@ matches = mtk.list_icons(query="cloud")
 ### Using Icons in ModernRust (Rust / `egui`)
 
 ```rust
-use modernrust::{icons, modern_button, ButtonVariant, Icon, Role};
+use modernrust::{icons, modern_button, ButtonVariant, Icon, IconStyle, Role};
 
 // 1. Inside a semantic Fluent button
 modern_button(ui, &palette, "Deploy", Role::Primary, ButtonVariant::Filled, Some(Icon::Rocket));
@@ -112,7 +116,11 @@ modern_button(ui, &palette, "Deploy", Role::Primary, ButtonVariant::Filled, Some
 // 2. Draw directly on any egui Painter (Dark/Light reactive + GPU cached)
 icons::draw(ui.painter(), rect, Icon::GitBranch, palette.fg, palette.primary);
 
-// 3. Look up an icon dynamically by snake_name or PascalCase
+// 3. Switch globally between Duotone (default) and Monochrome icons at runtime
+modernrust::set_icon_style(IconStyle::Mono); // or IconStyle::Duotone
+modernrust::use_duotone_icons(true);
+
+// 4. Look up an icon dynamically by snake_name or PascalCase
 if let Some(ic) = Icon::from_name("cloud_upload") {
     icons::widget(ui, ic, 24.0, palette.fg, palette.primary);
 }

@@ -18,9 +18,25 @@
     {
       "id": "icons",
       "status": "implemented",
-      "python_exports": ["icon", "AVAILABLE_ICONS", "ICON_CATEGORIES", "list_icons"],
-      "rust_exports": ["Icon", "icons"],
-      "notes": "Shared 784+ Fluent Duotone SVG catalog from spec/icons/"
+      "python_exports": [
+        "icon",
+        "AVAILABLE_ICONS",
+        "ICON_CATEGORIES",
+        "ICON_STYLES",
+        "list_icons",
+        "set_icon_style",
+        "get_icon_style",
+        "use_duotone_icons"
+      ],
+      "rust_exports": [
+        "Icon",
+        "IconStyle",
+        "icons",
+        "icon_style",
+        "set_icon_style",
+        "use_duotone_icons"
+      ],
+      "notes": "Shared 784+ Fluent Duotone / Monochrome SVG catalog from spec/icons/"
     },
     {
       "id": "button",

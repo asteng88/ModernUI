@@ -99,6 +99,30 @@ _ATLAS = _IconAtlas(_ATLAS_PATH)
 
 AVAILABLE_ICONS: Tuple[str, ...] = tuple(sorted(_ATLAS.index.keys()))
 ICON_CATEGORIES: Tuple[str, ...] = _ATLAS.categories
+ICON_STYLES: Tuple[str, ...] = ("duotone", "mono")
+
+_ACTIVE_ICON_STYLE: str = "duotone"
+
+
+def normalize_icon_style(style: str) -> str:
+    """Normalize an icon style name to ``'duotone'`` or ``'mono'``."""
+    norm = str(style).strip().lower().replace("-", "_").replace(" ", "_")
+    if norm in ("duotone", "fluent", "fluent_duotone", "dual", "two_tone", "twotone"):
+        return "duotone"
+    if norm in ("mono", "monochrome", "single", "flat", "tonal"):
+        return "mono"
+    raise ValueError(f"Unknown icon_style '{style}'. Expected 'duotone' or 'mono'.")
+
+
+def get_icon_style() -> str:
+    """Return the active global icon style (``'duotone'`` or ``'mono'``)."""
+    return _ACTIVE_ICON_STYLE
+
+
+def _set_active_icon_style(style: str) -> str:
+    global _ACTIVE_ICON_STYLE
+    _ACTIVE_ICON_STYLE = normalize_icon_style(style)
+    return _ACTIVE_ICON_STYLE
 
 
 def _normalize_icon_key(name: str) -> str:
@@ -214,8 +238,9 @@ def create_icon_image(
     color_hex: Optional[str] = None,
     accent: Optional[str] = None,
     accent_hex: Optional[str] = None,
+    icon_style: Optional[str] = None,
 ) -> ImageTk.PhotoImage:
-    """Create (or fetch from cache) a crisp high-DPI Fluent Duotone icon ``PhotoImage``.
+    """Create (or fetch from cache) a crisp high-DPI Fluent Duotone or Monochrome icon ``PhotoImage``.
 
     Parameters
     ----------
@@ -227,15 +252,19 @@ def create_icon_image(
         Primary stroke/foreground hex color (automatically adapts to Light/Dark mode).
     accent : str, optional
         Secondary Fluent duotone accent hex color (e.g., ``palette.primary``). Defaults to ``color``.
+    icon_style : str, optional
+        Override global icon style (``'duotone'`` or ``'mono'``). When ``'mono'``, ``accent`` is
+        collapsed to ``color`` for a crisp single-color icon.
     """
     if color_hex is not None:
         color = color_hex
     if accent_hex is not None:
         accent = accent_hex
+    eff_style = normalize_icon_style(icon_style) if icon_style is not None else _ACTIVE_ICON_STYLE
     _tk_obj, root_id = _get_active_tk()
     norm = _normalize_icon_key(name)
     sz = max(8, int(size))
-    acc_eff = accent or color
+    acc_eff = color if eff_style == "mono" else (accent or color)
     key = ("icon", root_id, norm, sz, color, acc_eff)
     cached = _ICON_PHOTO_CACHE.get(key)
     if cached is not None and _is_photo_valid(cached):

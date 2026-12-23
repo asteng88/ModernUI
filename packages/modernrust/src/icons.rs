@@ -7,10 +7,81 @@
 
 use egui::{pos2, vec2, Color32, ColorImage, Context, Id, Painter, Rect, TextureHandle, TextureOptions};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 
 include!(concat!(env!("OUT_DIR"), "/generated_icons.rs"));
+
+/// Global icon rendering style shared across ModernRust and ModernTtk.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Hash)]
+pub enum IconStyle {
+    /// Two-color Fluent Duotone (`currentColor` foreground + theme/role accent layer).
+    #[default]
+    Duotone,
+    /// Single-color monochrome (accent layer rendered in foreground color, GPU-tinted).
+    Mono,
+}
+
+impl IconStyle {
+    pub const ALL: &'static [Self] = &[Self::Duotone, Self::Mono];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Duotone => "duotone",
+            Self::Mono => "mono",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Duotone => "Fluent Duotone",
+            Self::Mono => "Monochrome",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        let norm = name.trim().to_ascii_lowercase().replace(['-', ' '], "_");
+        match norm.as_str() {
+            "duotone" | "fluent" | "fluent_duotone" | "dual" | "two_tone" | "twotone" => {
+                Some(Self::Duotone)
+            }
+            "mono" | "monochrome" | "single" | "flat" | "tonal" => Some(Self::Mono),
+            _ => None,
+        }
+    }
+}
+
+static ACTIVE_ICON_STYLE: AtomicU8 = AtomicU8::new(0); // 0 = Duotone, 1 = Mono
+
+/// Returns the active global icon style (`IconStyle::Duotone` or `IconStyle::Mono`).
+#[inline]
+pub fn icon_style() -> IconStyle {
+    if ACTIVE_ICON_STYLE.load(Ordering::Relaxed) == 1 {
+        IconStyle::Mono
+    } else {
+        IconStyle::Duotone
+    }
+}
+
+/// Sets the global icon style (`IconStyle::Duotone` or `IconStyle::Mono`).
+#[inline]
+pub fn set_icon_style(style: IconStyle) {
+    let val = match style {
+        IconStyle::Duotone => 0,
+        IconStyle::Mono => 1,
+    };
+    ACTIVE_ICON_STYLE.store(val, Ordering::Relaxed);
+}
+
+/// Convenience boolean toggle: `true` for `IconStyle::Duotone`, `false` for `IconStyle::Mono`.
+#[inline]
+pub fn use_duotone_icons(enabled: bool) {
+    set_icon_style(if enabled {
+        IconStyle::Duotone
+    } else {
+        IconStyle::Mono
+    });
+}
 
 const ICON_CACHE_MAX: usize = 2048;
 
@@ -101,12 +172,13 @@ fn get_or_load_texture(
 ) -> Option<(TextureHandle, Color32)> {
     let px = quantize_px(px);
     let svg = icon.svg_source();
-    let use_mono_tint = fg == accent || !svg_has_dual_tone(svg);
+    let eff_accent = if icon_style() == IconStyle::Mono { fg } else { accent };
+    let use_mono_tint = fg == eff_accent || !svg_has_dual_tone(svg);
 
     let (key, tint, rast_fg, rast_acc) = if use_mono_tint {
         (CacheKey::Mono(icon, px), fg, Color32::WHITE, Color32::WHITE)
     } else {
-        (CacheKey::Dual(icon, px, fg, accent), Color32::WHITE, fg, accent)
+        (CacheKey::Dual(icon, px, fg, eff_accent), Color32::WHITE, fg, eff_accent)
     };
 
     let cache = get_cache(ctx);

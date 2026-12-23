@@ -223,7 +223,7 @@ class ModernEntry(tk.Canvas, ThemedWidgetMixin):
         if self._prefix_icon:
             ic_col = accent if (self._is_focused or self._val_state) else p.fg_muted
             if self._prefix_icon.lower().strip() in AVAILABLE_ICONS:
-                self._pref_img = create_icon_image(self._prefix_icon, size=15, color=ic_col)
+                self._pref_img = create_icon_image(self._prefix_icon, size=15, color=ic_col, accent=accent)
                 self.create_image(14, box_h // 2, image=self._pref_img, anchor="w", tags="icon_item")
             else:
                 self.create_text(
@@ -240,7 +240,7 @@ class ModernEntry(tk.Canvas, ThemedWidgetMixin):
         if self._suffix_icon:
             ic_col = accent if (self._is_focused or self._val_state) else p.fg_muted
             if self._suffix_icon.lower().strip() in AVAILABLE_ICONS:
-                self._suff_img = create_icon_image(self._suffix_icon, size=15, color=ic_col)
+                self._suff_img = create_icon_image(self._suffix_icon, size=15, color=ic_col, accent=accent)
                 self.create_image(w - 14, box_h // 2, image=self._suff_img, anchor="e", tags="icon_item")
             else:
                 self.create_text(

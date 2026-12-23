@@ -58,3 +58,25 @@ def test_embedded_icon_atlas_populated() -> None:
     assert "rocket" in mtk.AVAILABLE_ICONS
     assert mtk.icon_category("git_branch") == "developer"
     assert mtk.icon_label("git_branch") == "Git Branch"
+
+
+def test_icon_style_duotone_and_mono_toggle() -> None:
+    assert mtk.ICON_STYLES == ("duotone", "mono")
+    assert mtk.get_icon_style() == "duotone"
+    notified: list[str] = []
+    tm = mtk.ThemeManager.instance()
+    cb = lambda p: notified.append(p.name)
+    tm.subscribe(cb)
+    try:
+        assert mtk.set_icon_style("mono") == "mono"
+        assert mtk.get_icon_style() == "mono"
+        assert len(notified) == 1
+        assert mtk.use_duotone_icons(True) == "duotone"
+        assert mtk.get_icon_style() == "duotone"
+        assert len(notified) == 2
+        assert mtk.use_duotone_icons(False) == "mono"
+        assert mtk.set_icon_style("fluent") == "duotone"
+    finally:
+        tm.unsubscribe(cb)
+        mtk.set_icon_style("duotone")
+
