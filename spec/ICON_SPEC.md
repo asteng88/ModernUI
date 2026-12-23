@@ -15,7 +15,6 @@ Every `.svg` file placed inside `spec/icons/<category>/<snake_name>.svg` in the 
 4. **Adding New Icons:**
    - Drop any conforming 24x24 SVG into `spec/icons/<category>/<snake_name>.svg` (e.g., `spec/icons/editorial/highlighter.svg` -> `modernrust::Icon::Highlighter` / `"highlighter"`).
    - Run `python tools/sync.py` from `P:\ModernUI` (or commit directly — the git pre-commit hook runs `sync.py` automatically when installed).
-   - In standalone mirrored repos (`ModernRust` / `ModernTtk`), submit icon additions via `ModernUI` so both libraries stay in sync.
 
 ## Attribution
 

@@ -44,10 +44,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/asteng88/ModernTtk"
-Repository = "https://github.com/asteng88/ModernTtk"
-Issues = "https://github.com/asteng88/ModernTtk/issues"
-Changelog = "https://github.com/asteng88/ModernTtk/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/asteng88/ModernUI"
+Repository = "https://github.com/asteng88/ModernUI"
+Issues = "https://github.com/asteng88/ModernUI/issues"
+Changelog = "https://github.com/asteng88/ModernUI/blob/main/packages/modernttk/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["."]

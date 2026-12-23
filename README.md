@@ -23,11 +23,31 @@ ModernUI/
 │   ├── modernttk/                   # Self-contained Python package (pyproject.toml)
 │   └── modernrust/                  # Self-contained Rust crate (Cargo.toml + build.rs)
 └── .github/workflows/
-    ├── ci.yml                       # Drift gate, parity check, Python & Rust test suites
-    └── mirror.yml                   # Auto-mirrors packages/* to asteng88/ModernTtk & ModernRust
+    └── ci.yml                       # Drift gate, parity check, Python & Rust test suites
 ```
 
-## Quick Start
+## Installation in Consumer Apps
+
+### Python (`ModernTtk`)
+```bash
+uv pip install "git+https://github.com/asteng88/ModernUI.git#subdirectory=packages/modernttk"
+```
+In `pyproject.toml`:
+```toml
+dependencies = [
+    "modernttk @ git+https://github.com/asteng88/ModernUI.git#subdirectory=packages/modernttk",
+]
+```
+
+### Rust (`ModernRust`)
+In `Cargo.toml` (Cargo automatically discovers `packages/modernrust` inside the repo):
+```toml
+[dependencies]
+egui = "0.37"
+modernrust = { git = "https://github.com/asteng88/ModernUI.git" }
+```
+
+## Quick Start (Development)
 
 ### Sync Everything After Editing `spec/` or `docs/`
 
@@ -60,11 +80,3 @@ cargo run --release --example icon_showcase
 ## Unified Themes (11)
 
 `fluent_light`, `fluent_dark`, `cosmo`, `darkly`, `cyborg`, `minty`, `dracula` (`#282a36`), `obsidian_paper`, `rccp_blue`, `rccp_teal`, `rccp_fuchsia`.
-
-## Standalone Repo Auto-Mirroring
-
-On every push to `main`, `.github/workflows/mirror.yml` can automatically split and publish:
-- `packages/modernttk/` → `https://github.com/asteng88/ModernTtk`
-- `packages/modernrust/` → `https://github.com/asteng88/ModernRust`
-
-Existing consumers keep using their existing GitHub URLs with zero breaking changes.
