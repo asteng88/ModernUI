@@ -97,7 +97,14 @@ pub fn segmented_pill(
         return false;
     }
     let count = options.len();
-    let seg_w = 64.0;
+    let font_id = FontId::proportional(12.0);
+    let max_lbl_w = ui.fonts_mut(|f| {
+        options
+            .iter()
+            .map(|lbl| f.layout_no_wrap((*lbl).to_string(), font_id.clone(), palette.fg).size().x)
+            .fold(0.0_f32, f32::max)
+    });
+    let seg_w = (max_lbl_w + 24.0).ceil().max(64.0);
     let total_w = seg_w * count as f32;
     let h = 28.0;
     let (rect, _) = ui.allocate_exact_size(vec2(total_w, h), Sense::hover());
