@@ -46,6 +46,13 @@
       "notes": "Filled, outline, ghost, and pill semantic button variants"
     },
     {
+      "id": "pulsing_button",
+      "status": "implemented",
+      "python_exports": ["PulsingButton", "ModernPulsingButton"],
+      "rust_exports": ["pulsing_button"],
+      "notes": "Attention-drawing Fluent button with smooth ~1.4s sinusoidal glow halo when active and zero idle repaints when calm or disabled"
+    },
+    {
       "id": "switch",
       "status": "implemented",
       "python_exports": ["Switch"],

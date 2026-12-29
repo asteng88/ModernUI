@@ -84,6 +84,177 @@ pub fn modern_button(
     resp
 }
 
+/// Semantic Fluent button with an optional smooth attention pulse (expanding outer halo +
+/// breathing accent border/fill) whenever `pulsing` is `true` and the button is enabled.
+///
+/// When `pulsing` is `false` (or the button is disabled), zero animation repaints are scheduled
+/// and the button renders in its calm standard Fluent appearance.
+pub fn pulsing_button(
+    ui: &mut Ui,
+    palette: &ThemePalette,
+    label: &str,
+    role: Role,
+    variant: ButtonVariant,
+    icon: Option<Icon>,
+    pulsing: bool,
+) -> Response {
+    let font_id = FontId::proportional(12.5);
+    let icon_w = if icon.is_some() { 20.0 } else { 0.0 };
+    let text_w = if label.is_empty() {
+        0.0
+    } else {
+        ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font_id.clone(), palette.fg).size().x)
+    };
+    let w = (text_w + icon_w + 24.0).ceil().max(68.0);
+    let h = 30.0;
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
+    if !ui.is_rect_visible(rect) {
+        return resp;
+    }
+
+    let enabled = ui.is_enabled();
+    let pulse_active = pulsing && enabled;
+    let pulse_t = if pulse_active {
+        let time = ui.input(|i| i.time);
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(33));
+        let wave = (time * std::f64::consts::TAU / 1.4).sin() as f32;
+        0.5 + 0.5 * wave
+    } else {
+        0.0
+    };
+
+    let id = ui.scope_id().with(("mr_pulse_btn", label, role));
+    let hov_t = if enabled {
+        anim::animate_hover(ui.ctx(), id, resp.hovered())
+    } else {
+        0.0
+    };
+
+    let radius_u8 = if variant == ButtonVariant::Pill {
+        15
+    } else {
+        palette.radius_sm
+    };
+    let radius = CornerRadius::same(radius_u8);
+    let accent = palette.role_color(role);
+    let subtle_bg = palette.role_subtle_bg(role);
+
+    if pulse_active {
+        let painter = ui.painter();
+        // Soft inner bloom
+        let bloom_alpha = ((if palette.dark { 0.10 } else { 0.07 } + pulse_t * 0.14) * 255.0)
+            .round()
+            .clamp(0.0, 255.0) as u8;
+        let bloom_col = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), bloom_alpha);
+        painter.rect_filled(
+            rect.expand(1.0 + pulse_t * 1.5),
+            CornerRadius::same(radius_u8.saturating_add(2)),
+            bloom_col,
+        );
+
+        // Expanding Fluent glow ring
+        let expand = 1.5 + pulse_t * 3.0;
+        let ring_alpha = ((0.18 + (1.0 - pulse_t * 0.45) * 0.42) * 255.0)
+            .round()
+            .clamp(0.0, 255.0) as u8;
+        let ring_col = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), ring_alpha);
+        painter.rect_stroke(
+            rect.expand(expand),
+            CornerRadius::same(radius_u8.saturating_add(expand.round() as u8)),
+            Stroke::new(1.25 + pulse_t * 0.9, ring_col),
+            StrokeKind::Outside,
+        );
+    }
+
+    let (fill, stroke_col, stroke_w, fg, icon_acc) = if !enabled {
+        let dis_fill = blend(palette.surface, palette.surface_alt, 0.55);
+        let dis_fg = blend(palette.fg_muted, palette.surface, 0.35);
+        (dis_fill, palette.border, 1.0, dis_fg, dis_fg)
+    } else {
+        match variant {
+            ButtonVariant::Filled | ButtonVariant::Pill => {
+                let base = if pulse_active {
+                    blend(accent, palette.role_hover(role), pulse_t * 0.55)
+                } else {
+                    accent
+                };
+                let bg = if resp.is_pointer_button_down_on() {
+                    palette.role_active(role)
+                } else {
+                    blend(base, palette.role_hover(role), hov_t)
+                };
+                let text_col = palette.role_text(role);
+                (bg, Color32::TRANSPARENT, 0.0, text_col, text_col)
+            }
+            ButtonVariant::Outline => {
+                let semantic_fg = if palette.dark {
+                    blend(accent, Color32::WHITE, 0.24)
+                } else {
+                    blend(accent, Color32::BLACK, 0.16)
+                };
+                let (base_fill, base_stroke, base_sw, base_fg) = if pulse_active {
+                    let fill_breath = blend(
+                        blend(palette.surface, subtle_bg, if palette.dark { 0.30 } else { 0.20 }),
+                        subtle_bg,
+                        0.45 + pulse_t * 0.55,
+                    );
+                    let stroke_breath = if palette.dark {
+                        blend(accent, Color32::WHITE, pulse_t * 0.22)
+                    } else {
+                        blend(accent, palette.role_hover(role), pulse_t * 0.45)
+                    };
+                    (fill_breath, stroke_breath, 1.4 + pulse_t * 0.75, semantic_fg)
+                } else if matches!(role, Role::Danger | Role::Success) {
+                    let rest_bg = blend(palette.surface, subtle_bg, if palette.dark { 0.22 } else { 0.12 });
+                    (rest_bg, blend(accent, palette.border_strong, 0.12), 1.15, semantic_fg)
+                } else {
+                    (
+                        palette.surface,
+                        blend(accent, palette.border_strong, if palette.dark { 0.30 } else { 0.35 }),
+                        1.15,
+                        palette.fg,
+                    )
+                };
+                let bg = if resp.is_pointer_button_down_on() {
+                    blend(subtle_bg, accent, 0.22)
+                } else {
+                    blend(base_fill, subtle_bg, hov_t)
+                };
+                let stroke = blend(base_stroke, accent, hov_t);
+                let fg = blend(base_fg, semantic_fg, hov_t * 0.7);
+                (bg, stroke, base_sw + hov_t * 0.25, fg, accent)
+            }
+            ButtonVariant::Ghost => {
+                let base_bg = if pulse_active {
+                    blend(Color32::TRANSPARENT, subtle_bg, 0.35 + pulse_t * 0.45)
+                } else {
+                    Color32::TRANSPARENT
+                };
+                let bg = blend(base_bg, palette.surface_hover, hov_t);
+                let fg = if pulse_active { accent } else { palette.fg };
+                (bg, Color32::TRANSPARENT, 0.0, fg, accent)
+            }
+        }
+    };
+
+    ui.painter().rect_filled(rect, radius, fill);
+    if stroke_col != Color32::TRANSPARENT && stroke_w > 0.0 {
+        ui.painter().rect_stroke(rect, radius, Stroke::new(stroke_w, stroke_col), StrokeKind::Inside);
+    }
+
+    let content_x = if let Some(ic) = icon {
+        let ir = Rect::from_center_size(pos2(rect.min.x + 17.0, rect.center().y), vec2(14.0, 14.0));
+        icons::draw(ui.painter(), ir, ic, fg, icon_acc);
+        rect.min.x + 30.0
+    } else {
+        rect.center().x
+    };
+
+    let align = if icon.is_some() { Align2::LEFT_CENTER } else { Align2::CENTER_CENTER };
+    ui.painter().text(pos2(content_x, rect.center().y), align, label, font_id, fg);
+    resp
+}
+
 /// Animated Fluent segmented pill control with a gliding active thumb (ideal for `[ Read | Edit ]`).
 /// Returns `true` if `selected` changed.
 pub fn segmented_pill(

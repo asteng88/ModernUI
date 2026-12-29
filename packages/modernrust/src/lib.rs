@@ -14,7 +14,9 @@ pub use menu::{menu_button, show_menu_body, MenuEntry};
 pub use panel::{edge_collapse_tab, section_card, side_panel_header};
 pub use prompt::{PromptBox, PromptOutcome, ToastItem, ToastStack};
 pub use theme::{Role, ThemePalette, ThemePreset};
-pub use widgets::{chip, fluent_switch, modern_button, progress_bar, segmented_pill, ButtonVariant};
+pub use widgets::{
+    chip, fluent_switch, modern_button, progress_bar, pulsing_button, segmented_pill, ButtonVariant,
+};
 
 #[cfg(test)]
 mod tests {
@@ -140,5 +142,50 @@ mod tests {
         assert_eq!(icon_style(), IconStyle::Mono);
         set_icon_style(IconStyle::Duotone);
         assert_eq!(icon_style(), IconStyle::Duotone);
+    }
+
+    #[test]
+    fn pulsing_button_renders_in_pulsing_calm_and_disabled_states() {
+        let ctx = egui::Context::default();
+        let p = ThemePreset::FluentLight.palette();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                let r1 = pulsing_button(
+                    ui,
+                    &p,
+                    "Validate & Commit to DB",
+                    Role::Success,
+                    ButtonVariant::Outline,
+                    Some(Icon::CircleCheck),
+                    true,
+                );
+                assert!(r1.rect.width() > 140.0);
+                let r2 = pulsing_button(
+                    ui,
+                    &p,
+                    "Validate & Commit to DB",
+                    Role::Primary,
+                    ButtonVariant::Outline,
+                    Some(Icon::CircleCheck),
+                    false,
+                );
+                assert_eq!(r1.rect.size(), r2.rect.size());
+                let r3 = ui
+                    .add_enabled_ui(false, |ui| {
+                        pulsing_button(
+                            ui,
+                            &p,
+                            "Validate & Commit to DB",
+                            Role::Primary,
+                            ButtonVariant::Outline,
+                            Some(Icon::CircleCheck),
+                            true,
+                        )
+                    })
+                    .inner;
+                assert!(!r3.enabled());
+            });
+        });
+        out.textures_delta.clear();
     }
 }

@@ -1,7 +1,7 @@
 """ModernTtk widget suite exports."""
 
 from .base import ModernFrame, ModernLabel, ThemedWidgetMixin
-from .buttons import ModernButton
+from .buttons import ModernButton, ModernPulsingButton
 from .toggles import ModernCheckbox, ModernRadioButton, ModernSwitch
 from .inputs import (
     ModernCombobox,
@@ -90,6 +90,7 @@ __all__ = [
     "ModernLabel",
     "ThemedWidgetMixin",
     "ModernButton",
+    "ModernPulsingButton",
     "ModernSwitch",
     "ModernCheckbox",
     "ModernRadioButton",

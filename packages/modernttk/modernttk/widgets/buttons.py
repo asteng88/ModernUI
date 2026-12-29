@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import math
+import time
 import tkinter as tk
 import tkinter.font as tkfont
 from typing import Callable, Optional
 
 from ..icons import AVAILABLE_ICONS, create_icon_image, get_icon_style
 from ..themes import ThemePalette
-from ..utils import blend_colors, create_rounded_rect_image, get_cached_font
+from ..utils import (
+    blend_colors,
+    create_pulsing_rect_image,
+    create_rounded_rect_image,
+    get_cached_font,
+)
 from .base import ThemedWidgetMixin
 
 
@@ -480,5 +487,388 @@ class ModernButton(tk.Canvas, ThemedWidgetMixin):
             else:
                 self.coords(self._text_item_id, w // 2, h // 2 + y_offset)
                 self.itemconfigure(self._text_item_id, text=disp, fill=text_hex, font=use_font, anchor="center", state="normal")
+        if created_fg:
+            self.tag_raise("btn_fg")
+
+
+class ModernPulsingButton(ModernButton):
+    """Fluent button with a smooth attention-drawing sinusoidal glow pulse.
+
+    Matches ``modernrust::pulsing_button`` across all 11 ModernUI themes:
+    - When ``pulsing=True`` and ``state="normal"``, renders a breathing accent tint,
+      border, and expanding outer glow halo (~1.4 s sinusoidal cycle).
+    - When ``pulsing=False`` or ``state="disabled"``, unregisters from the shared
+      animation clock (0% idle CPU) and renders in its calm standard appearance
+      without shifting widget geometry.
+
+    Parameters
+    ----------
+    pulsing : bool
+        Whether the attention pulse is active (default ``False``).
+    pulse_period : float
+        Full sinusoidal breath cycle duration in seconds (default ``1.4``).
+    pulse_pad : int
+        Outer halo padding in pixels around the button rect (default ``5``).
+    """
+
+    def __init__(
+        self,
+        master: Optional[tk.Misc] = None,
+        text: str = "Button",
+        command: Optional[Callable[[], None]] = None,
+        bootstyle: str = "primary-outline",
+        variant: str = "outline",
+        radius: Optional[int] = None,
+        pill: bool = False,
+        icon: Optional[str] = None,
+        width: Optional[int] = None,
+        height: int = 36,
+        padx: int = 18,
+        state: str = "normal",
+        pulsing: bool = False,
+        pulse_period: float = 1.4,
+        pulse_pad: int = 5,
+        **kwargs,
+    ) -> None:
+        self._pulsing = bool(pulsing)
+        self._pulse_period = max(0.3, float(pulse_period))
+        self._pulse_pad = max(2, int(pulse_pad))
+        self._pulse_t = 0.0
+        self._pulse_start = time.monotonic()
+        self._pulse_anim_key = id(self) ^ 0x50554C53  # distinct from ModernButton hover key
+
+        super().__init__(
+            master=master,
+            text=text,
+            command=command,
+            bootstyle=bootstyle,
+            variant=variant,
+            radius=radius,
+            pill=pill,
+            icon=icon,
+            width=width,
+            height=height + self._pulse_pad * 2,
+            padx=padx + self._pulse_pad,
+            state=state,
+            **kwargs,
+        )
+        self.bind("<Destroy>", self._on_pulse_destroy, add="+")
+        self._sync_pulse_animation()
+
+    @property
+    def is_pulsing(self) -> bool:
+        """Return ``True`` when the button is actively pulsing (enabled and ``pulsing=True``)."""
+        return bool(self._pulsing and self._state != "disabled")
+
+    def set_pulsing(
+        self,
+        active: bool,
+        *,
+        bootstyle: Optional[str] = None,
+        state: Optional[str] = None,
+    ) -> None:
+        """Toggle pulsing state and optionally update ``bootstyle`` / ``state`` atomically."""
+        self._pulsing = bool(active)
+        if active:
+            self._pulse_start = time.monotonic()
+        if bootstyle is not None or state is not None:
+            self.configure_button(bootstyle=bootstyle, state=state)
+        self._sync_pulse_animation()
+        self._last_draw_sig = None
+        self._redraw()
+
+    def start_pulsing(self) -> None:
+        """Enable the attention pulse (takes effect whenever the button is enabled)."""
+        self.set_pulsing(True)
+
+    def stop_pulsing(self) -> None:
+        """Stop the attention pulse and revert cleanly to calm rendering."""
+        self.set_pulsing(False)
+
+    def configure_button(
+        self,
+        text: Optional[str] = None,
+        bootstyle: Optional[str] = None,
+        variant: Optional[str] = None,
+        state: Optional[str] = None,
+        command: Optional[Callable[[], None]] = None,
+        icon: Optional[str] = None,
+        width: Optional[int] = None,
+        pulsing: Optional[bool] = None,
+    ) -> None:
+        if pulsing is not None:
+            self._pulsing = bool(pulsing)
+            if self._pulsing:
+                self._pulse_start = time.monotonic()
+        super().configure_button(
+            text=text,
+            bootstyle=bootstyle,
+            variant=variant,
+            state=state,
+            command=command,
+            icon=icon,
+            width=width,
+        )
+        self._sync_pulse_animation()
+        self._last_draw_sig = None
+        self._redraw()
+
+    def configure(self, cnf=None, **kwargs):  # type: ignore[override]
+        if cnf:
+            if isinstance(cnf, str):
+                return self.cget(cnf)
+            kwargs.update(cnf)
+        pulsing_val = kwargs.pop("pulsing", None)
+        period_val = kwargs.pop("pulse_period", None)
+        if period_val is not None:
+            self._pulse_period = max(0.3, float(period_val))
+        if kwargs:
+            super().configure(**kwargs)
+        if pulsing_val is not None:
+            self.set_pulsing(bool(pulsing_val))
+
+    config = configure
+
+    def cget(self, key: str):
+        if key == "pulsing":
+            return self._pulsing
+        if key == "pulse_period":
+            return self._pulse_period
+        return super().cget(key)
+
+    def _on_pulse_destroy(self, _event: tk.Event) -> None:
+        self._tm.unregister_animation(self._pulse_anim_key)
+
+    def _sync_pulse_animation(self) -> None:
+        if not self.is_pulsing:
+            self._tm.unregister_animation(self._pulse_anim_key)
+            self._pulse_t = 0.0
+            return
+        if self._tm.motion_mode == "none":
+            self._tm.unregister_animation(self._pulse_anim_key)
+            self._pulse_t = 0.75
+            return
+        self._tm.register_animation(self._pulse_anim_key, self._step_pulse_anim, widget=self)
+
+    def _step_pulse_anim(self) -> bool:
+        if not self.winfo_exists() or not self.is_pulsing:
+            self._pulse_t = 0.0
+            return False
+        if self._tm.motion_mode == "none":
+            self._pulse_t = 0.75
+            self._redraw()
+            return False
+        elapsed = time.monotonic() - self._pulse_start
+        wave = math.sin(elapsed * math.tau / self._pulse_period)
+        self._pulse_t = 0.5 + 0.5 * wave
+        self._redraw()
+        return True
+
+    def _redraw(self) -> None:
+        if not self.winfo_exists():
+            return
+        p = self.palette
+        parent_bg = self._resolve_parent_bg()
+        w = max(self.winfo_width(), int(self["width"]))
+        h = max(self.winfo_height(), int(self["height"]))
+        pad = self._pulse_pad
+        inner_h = max(12, h - 2 * pad)
+        r = inner_h // 2 if self._pill else (self._custom_radius if self._custom_radius is not None else p.radius_md)
+
+        pulse_active = self.is_pulsing
+        pulse_step = round(self._pulse_t * 16.0) if pulse_active else -1
+        pt = (pulse_step / 16.0) if pulse_active else 0.0
+        ht = round(self._hover_t * 4.0) / 4.0
+        ic_style = get_icon_style()
+
+        sig = (
+            w,
+            h,
+            pad,
+            r,
+            parent_bg,
+            p.name,
+            ic_style,
+            self._role,
+            self._variant,
+            self._state,
+            self._is_hovered,
+            self._is_pressed,
+            ht,
+            pulse_step,
+            self._text,
+            self._icon,
+        )
+        if sig == self._last_draw_sig:
+            return
+        self._last_draw_sig = sig
+
+        if parent_bg != self._last_parent_bg:
+            self._last_parent_bg = parent_bg
+            super(ModernButton, self).configure(bg=parent_bg)
+
+        base_color = p.role_color(self._role)
+        hover_color = p.role_hover(self._role)
+        active_color = p.role_active(self._role)
+        subtle_bg = p.role_subtle_bg(self._role)
+        is_dark = p.mode == "dark"
+
+        border_hex: Optional[str] = None
+        border_w = 1.0
+
+        if self._state == "disabled":
+            fill_hex = blend_colors(p.surface, p.surface_alt, 0.55)
+            text_hex = p.fg_subtle
+            border_hex = p.border
+            border_w = 1.0
+        elif self._variant == "filled":
+            pulse_base = blend_colors(base_color, hover_color, pt * 0.55) if pulse_active else base_color
+            fill_hex = active_color if self._is_pressed else blend_colors(pulse_base, hover_color, ht)
+            text_hex = p.role_text(self._role)
+            border_hex = blend_colors(fill_hex, "#ffffff" if is_dark else "#000000", 0.12)
+            border_w = 1.0
+        elif self._variant == "outline":
+            semantic_fg = (
+                blend_colors(base_color, "#ffffff", 0.24)
+                if is_dark
+                else blend_colors(base_color, "#000000", 0.16)
+            )
+            if pulse_active:
+                base_fill = blend_colors(
+                    blend_colors(p.surface, subtle_bg, 0.30 if is_dark else 0.20),
+                    subtle_bg,
+                    0.45 + pt * 0.55,
+                )
+                base_stroke = (
+                    blend_colors(base_color, "#ffffff", pt * 0.22)
+                    if is_dark
+                    else blend_colors(base_color, hover_color, pt * 0.45)
+                )
+                base_sw = 1.4 + pt * 0.75
+                base_fg = semantic_fg
+            elif self._role in ("danger", "success"):
+                base_fill = blend_colors(p.surface, subtle_bg, 0.22 if is_dark else 0.12)
+                base_stroke = blend_colors(base_color, p.border_strong, 0.12)
+                base_sw = 1.15
+                base_fg = semantic_fg
+            else:
+                base_fill = p.surface
+                base_stroke = blend_colors(base_color, p.border_strong, 0.30 if is_dark else 0.35)
+                base_sw = 1.15
+                base_fg = p.fg
+            fill_hex = (
+                blend_colors(subtle_bg, base_color, 0.22)
+                if self._is_pressed
+                else blend_colors(base_fill, subtle_bg, ht)
+            )
+            border_hex = blend_colors(base_stroke, base_color, ht)
+            border_w = base_sw + ht * 0.25
+            text_hex = blend_colors(base_fg, semantic_fg, ht * 0.7)
+        elif self._variant == "subtle":
+            hov_bg = blend_colors(subtle_bg, base_color, 0.18 + (pt * 0.15 if pulse_active else 0.0))
+            fill_hex = blend_colors(subtle_bg, hov_bg, max(ht, pt * 0.6 if pulse_active else 0.0))
+            text_hex = base_color
+            border_w = 0.0
+        else:
+            base_bg = blend_colors(parent_bg, subtle_bg, 0.35 + pt * 0.45) if pulse_active else parent_bg
+            fill_hex = blend_colors(base_bg, p.surface_hover, ht)
+            text_hex = base_color if (pulse_active or self._is_hovered) else p.fg
+            border_w = 0.0
+
+        self._img = create_pulsing_rect_image(
+            w,
+            h,
+            pad=pad,
+            radius=r,
+            fill_hex=fill_hex,
+            border_hex=border_hex,
+            border_width=border_w,
+            bg_hex=parent_bg,
+            glow_hex=base_color if pulse_active else None,
+            pulse_t=pt if pulse_active else None,
+            dark_mode=is_dark,
+        )
+        self.itemconfigure(self._bg_item_id, image=self._img, state="normal")
+
+        y_offset = 1 if self._is_pressed else 0
+        use_font = self._font_underline if (self._variant == "link" and self._is_hovered) else self._font
+        created_fg = False
+
+        if self._is_vector_icon():
+            icon_sz = 17 if not self._text else 15
+            if self._state == "disabled":
+                icon_fg, icon_acc = text_hex, text_hex
+            elif self._variant == "filled":
+                icon_fg, icon_acc = text_hex, text_hex
+            else:
+                icon_fg = text_hex
+                icon_acc = base_color
+            self._vec_icon_img = create_icon_image(self._icon, size=icon_sz, color=icon_fg, accent=icon_acc)
+            if self._text:
+                if self._cached_text_key != self._text:
+                    self._cached_text_key = self._text
+                    self._cached_text_w = self._font.measure(self._text)
+                total_w = icon_sz + 7 + self._cached_text_w
+                start_x = (w - total_w) // 2
+                if self._icon_item_id is None:
+                    self._icon_item_id = self.create_image(
+                        start_x, h // 2 + y_offset, image=self._vec_icon_img, anchor="w", tags="btn_fg"
+                    )
+                    created_fg = True
+                else:
+                    self.coords(self._icon_item_id, start_x, h // 2 + y_offset)
+                    self.itemconfigure(self._icon_item_id, image=self._vec_icon_img, anchor="w", state="normal")
+                if self._text_item_id is None:
+                    self._text_item_id = self.create_text(
+                        start_x + icon_sz + 7,
+                        h // 2 + y_offset,
+                        text=self._text,
+                        fill=text_hex,
+                        font=use_font,
+                        anchor="w",
+                        tags="btn_fg",
+                    )
+                    created_fg = True
+                else:
+                    self.coords(self._text_item_id, start_x + icon_sz + 7, h // 2 + y_offset)
+                    self.itemconfigure(
+                        self._text_item_id,
+                        text=self._text,
+                        fill=text_hex,
+                        font=use_font,
+                        anchor="w",
+                        state="normal",
+                    )
+            else:
+                if self._icon_item_id is None:
+                    self._icon_item_id = self.create_image(
+                        w // 2, h // 2 + y_offset, image=self._vec_icon_img, anchor="center", tags="btn_fg"
+                    )
+                    created_fg = True
+                else:
+                    self.coords(self._icon_item_id, w // 2, h // 2 + y_offset)
+                    self.itemconfigure(self._icon_item_id, image=self._vec_icon_img, anchor="center", state="normal")
+                if self._text_item_id is not None:
+                    self.itemconfigure(self._text_item_id, state="hidden")
+        else:
+            if self._icon_item_id is not None:
+                self.itemconfigure(self._icon_item_id, state="hidden")
+            disp = self._display_text()
+            if self._text_item_id is None:
+                self._text_item_id = self.create_text(
+                    w // 2,
+                    h // 2 + y_offset,
+                    text=disp,
+                    fill=text_hex,
+                    font=use_font,
+                    anchor="center",
+                    tags="btn_fg",
+                )
+                created_fg = True
+            else:
+                self.coords(self._text_item_id, w // 2, h // 2 + y_offset)
+                self.itemconfigure(
+                    self._text_item_id, text=disp, fill=text_hex, font=use_font, anchor="center", state="normal"
+                )
         if created_fg:
             self.tag_raise("btn_fg")

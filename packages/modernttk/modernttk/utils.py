@@ -337,6 +337,145 @@ def create_rounded_rect_image(
     return _cache_put(key, ImageTk.PhotoImage(pil_img))
 
 
+@lru_cache(maxsize=512)
+def _render_pulsing_rect_pil(
+    width: int,
+    height: int,
+    pad: int,
+    radius: int,
+    fill_hex: str,
+    border_hex: str | None,
+    border_width_x10: int,
+    bg_hex: str,
+    glow_hex: str | None,
+    pulse_step: int,
+    dark_mode: bool,
+    scale: int = 3,
+) -> Image.Image:
+    """Render an inset rounded button with optional Fluent sinusoidal outer glow halo."""
+    W = max(1, int(width))
+    H = max(1, int(height))
+    P = max(0, min(int(pad), W // 4, H // 4))
+    w = W * scale
+    h = H * scale
+    p = P * scale
+    inner_w = max(1, w - 2 * p)
+    inner_h = max(1, h - 2 * p)
+    r = min(max(0, int(radius)) * scale, inner_w // 2, inner_h // 2)
+    bw = max(0, round((border_width_x10 / 10.0) * scale))
+
+    bg_rgba = (*hex_to_rgb(bg_hex), 255)
+    canvas = Image.new("RGBA", (w, h), bg_rgba)
+
+    if glow_hex and pulse_step >= 0:
+        pulse_t = max(0.0, min(1.0, pulse_step / 16.0))
+        gr, gg, gb = hex_to_rgb(glow_hex)
+        overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        odraw = ImageDraw.Draw(overlay)
+
+        # Soft inner bloom
+        bloom_exp = round((1.0 + pulse_t * 1.5) * scale)
+        bloom_alpha = int(round(((0.10 if dark_mode else 0.07) + pulse_t * 0.14) * 255.0))
+        bloom_alpha = max(0, min(255, bloom_alpha))
+        bx0 = max(0, p - bloom_exp)
+        by0 = max(0, p - bloom_exp)
+        bx1 = min(w - 1, w - 1 - p + bloom_exp)
+        by1 = min(h - 1, h - 1 - p + bloom_exp)
+        odraw.rounded_rectangle(
+            [bx0, by0, bx1, by1],
+            radius=r + bloom_exp,
+            fill=(gr, gg, gb, bloom_alpha),
+        )
+
+        # Expanding outer Fluent glow ring
+        ring_exp = round((1.5 + pulse_t * 3.0) * scale)
+        ring_sw = max(1, round((1.25 + pulse_t * 0.9) * scale))
+        ring_alpha = int(round((0.18 + (1.0 - pulse_t * 0.45) * 0.42) * 255.0))
+        ring_alpha = max(0, min(255, ring_alpha))
+        rx0 = max(0, p - ring_exp)
+        ry0 = max(0, p - ring_exp)
+        rx1 = min(w - 1, w - 1 - p + ring_exp)
+        ry1 = min(h - 1, h - 1 - p + ring_exp)
+        odraw.rounded_rectangle(
+            [rx0, ry0, rx1, ry1],
+            radius=r + ring_exp,
+            outline=(gr, gg, gb, ring_alpha),
+            width=ring_sw,
+        )
+        canvas = Image.alpha_composite(canvas, overlay)
+
+    draw = ImageDraw.Draw(canvas)
+    ix0, iy0, ix1, iy1 = p, p, w - 1 - p, h - 1 - p
+    fill_rgba = (*hex_to_rgb(fill_hex), 255) if fill_hex else (0, 0, 0, 0)
+    if bw > 0 and border_hex:
+        border_rgba = (*hex_to_rgb(border_hex), 255)
+        draw.rounded_rectangle([ix0, iy0, ix1, iy1], radius=r, fill=border_rgba)
+        inner_r = max(0, r - bw)
+        if ix1 - bw > ix0 + bw and iy1 - bw > iy0 + bw:
+            draw.rounded_rectangle(
+                [ix0 + bw, iy0 + bw, ix1 - bw, iy1 - bw],
+                radius=inner_r,
+                fill=fill_rgba,
+            )
+    else:
+        draw.rounded_rectangle([ix0, iy0, ix1, iy1], radius=r, fill=fill_rgba)
+
+    resample = getattr(Image, "Resampling", Image).LANCZOS
+    return canvas.resize((W, H), resample=resample).convert("RGB")
+
+
+def create_pulsing_rect_image(
+    width: int,
+    height: int,
+    pad: int,
+    radius: int,
+    fill_hex: str,
+    border_hex: str | None = None,
+    border_width: float = 1.0,
+    bg_hex: str = "#ffffff",
+    glow_hex: str | None = None,
+    pulse_t: Optional[float] = None,
+    dark_mode: bool = False,
+) -> ImageTk.PhotoImage:
+    """Create (or fetch from cache) a PhotoImage of a pulsing Fluent button background."""
+    _tk_obj, root_id = _get_active_tk()
+    pulse_step = -1 if (pulse_t is None or not glow_hex) else max(0, min(16, round(pulse_t * 16.0)))
+    bw_x10 = max(0, int(round(border_width * 10.0)))
+    key = (
+        "prect",
+        root_id,
+        int(width),
+        int(height),
+        int(pad),
+        int(radius),
+        fill_hex,
+        border_hex,
+        bw_x10,
+        bg_hex,
+        glow_hex if pulse_step >= 0 else None,
+        pulse_step,
+        bool(dark_mode),
+    )
+    cached = _PHOTO_CACHE.get(key)
+    if cached is not None and _is_photo_valid(cached):
+        _PHOTO_CACHE.move_to_end(key)
+        return cached
+    pil_img = _render_pulsing_rect_pil(
+        int(width),
+        int(height),
+        int(pad),
+        int(radius),
+        fill_hex,
+        border_hex,
+        bw_x10,
+        bg_hex,
+        glow_hex if pulse_step >= 0 else None,
+        pulse_step,
+        bool(dark_mode),
+    )
+    return _cache_put(key, ImageTk.PhotoImage(pil_img))
+
+
 def get_rounded_rect_corners(
     radius: int,
     fill_hex: str,

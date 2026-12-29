@@ -45,6 +45,7 @@ from .widgets import (
     ModernBadge,
     ModernBusyOverlay,
     ModernButton,
+    ModernPulsingButton,
     ModernCalendar,
     ModernCard,
     ModernCheckbox,
@@ -114,6 +115,7 @@ from .widgets import (
 Frame = ModernFrame
 Label = ModernLabel
 Button = ModernButton
+PulsingButton = ModernPulsingButton
 Switch = ModernSwitch
 Checkbox = ModernCheckbox
 RadioButton = ModernRadioButton
@@ -236,6 +238,7 @@ __all__ = [
     "ModernFrame",
     "ModernLabel",
     "ModernButton",
+    "ModernPulsingButton",
     "ModernSwitch",
     "ModernCheckbox",
     "ModernRadioButton",
@@ -288,6 +291,7 @@ __all__ = [
     "Frame",
     "Label",
     "Button",
+    "PulsingButton",
     "Switch",
     "Checkbox",
     "RadioButton",

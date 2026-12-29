@@ -80,3 +80,71 @@ def test_icon_style_duotone_and_mono_toggle() -> None:
         tm.unsubscribe(cb)
         mtk.set_icon_style("duotone")
 
+
+def test_pulsing_button_exports_and_pillow_renderer() -> None:
+    from modernttk.utils import _render_pulsing_rect_pil
+
+    assert mtk.PulsingButton is mtk.ModernPulsingButton
+    assert issubclass(mtk.PulsingButton, mtk.Button)
+
+    p = mtk.BUILTIN_THEMES["fluent_light"]
+    img_pulsing = _render_pulsing_rect_pil(
+        180,
+        46,
+        5,
+        8,
+        p.role_subtle_bg("success"),
+        p.role_color("success"),
+        18,
+        p.surface,
+        p.role_color("success"),
+        12,
+        False,
+    )
+    img_calm = _render_pulsing_rect_pil(
+        180,
+        46,
+        5,
+        8,
+        p.surface,
+        p.primary,
+        12,
+        p.surface,
+        None,
+        -1,
+        False,
+    )
+    assert img_pulsing.size == (180, 46)
+    assert img_calm.size == (180, 46)
+    # Outer halo ring pixels must differ from calm background
+    assert img_pulsing.tobytes() != img_calm.tobytes()
+
+    # Exercise live Tk widget lifecycle when a display is available
+    import tkinter as tk
+
+    try:
+        root = tk.Tk()
+        root.withdraw()
+    except tk.TclError:
+        return
+    try:
+        btn = mtk.PulsingButton(
+            root,
+            text="Validate & Commit to DB",
+            bootstyle="success-outline",
+            icon="circle_check",
+            state="disabled",
+            pulsing=True,
+        )
+        assert btn.cget("pulsing") is True
+        assert btn.is_pulsing is False  # disabled -> not actively pulsing
+        btn.set_pulsing(True, state="normal", bootstyle="success-outline")
+        assert btn.is_pulsing is True
+        btn.set_pulsing(False, bootstyle="primary-outline")
+        assert btn.is_pulsing is False
+        assert btn.cget("pulsing") is False
+        btn.destroy()
+    finally:
+        root.destroy()
+
+
